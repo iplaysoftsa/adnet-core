@@ -1,0 +1,6 @@
+<resources>
+    <declare-styleable name="AdNetBannerView">
+        <attr name="adnetPlacementId" format="string" />
+        <attr name="adnetCallToActionText" format="string" />
+    </declare-styleable>
+</resources>

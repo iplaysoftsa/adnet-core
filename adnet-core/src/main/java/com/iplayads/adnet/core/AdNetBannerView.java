@@ -4,24 +4,39 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.squareup.picasso.Callback;
 import com.squareup.picasso.Picasso;
 
-public final class AdNetBannerView extends FrameLayout {
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public class AdNetBannerView extends FrameLayout {
     private static final String TAG = "AdNetBannerView";
     private static final String WORKSPACE_ID = "main";
     private static final String FORMAT_BANNER = "Banner";
 
     private final ImageView imageView;
+    private final FrameLayout overlay;
+    private final TextView adTitle;
+    private final TextView adDescription;
+    private final TextView callToAction;
     private final ProgressBar progressBar;
     private AdListener adListener;
     private long requestSequence;
@@ -36,12 +51,92 @@ public final class AdNetBannerView extends FrameLayout {
 
     public AdNetBannerView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+        setBackground(roundedBackground(0xFF17233E, dp(14)));
+        setClipToOutline(true);
+        setMinimumHeight(dp(90));
+
         imageView = new ImageView(context);
-        imageView.setAdjustViewBounds(true);
-        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        imageView.setContentDescription("Advertisement");
+        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        imageView.setContentDescription("Advertisement. Install.");
         imageView.setVisibility(GONE);
-        addView(imageView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        addView(imageView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        overlay = new FrameLayout(context);
+        GradientDrawable scrim = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xD90B1428, 0x000B1428}
+        );
+        overlay.setBackground(scrim);
+        overlay.setVisibility(GONE);
+        overlay.setClickable(false);
+        addView(overlay, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        TextView sponsoredLabel = new TextView(context);
+        sponsoredLabel.setText("SPONSORED");
+        sponsoredLabel.setTextColor(0xFFFFFFFF);
+        sponsoredLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        sponsoredLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        sponsoredLabel.setLetterSpacing(0.08f);
+        sponsoredLabel.setPadding(dp(7), dp(4), dp(7), dp(4));
+        sponsoredLabel.setBackground(roundedBackground(0x55FFFFFF, dp(6)));
+        FrameLayout.LayoutParams labelParams = new FrameLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,
+                LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START
+        );
+        labelParams.setMargins(dp(14), dp(12), 0, 0);
+        overlay.addView(sponsoredLabel, labelParams);
+
+        LinearLayout textContainer = new LinearLayout(context);
+        textContainer.setOrientation(LinearLayout.VERTICAL);
+        textContainer.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.MATCH_PARENT,
+                Gravity.START
+        );
+        textParams.setMargins(dp(14), dp(20), dp(112), dp(8));
+        overlay.addView(textContainer, textParams);
+
+        adTitle = new TextView(context);
+        adTitle.setText("Discover more");
+        adTitle.setTextColor(0xFFFFFFFF);
+        adTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        adTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        adTitle.setMaxLines(1);
+        adTitle.setEllipsize(TextUtils.TruncateAt.END);
+        textContainer.addView(adTitle, new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT
+        ));
+
+        adDescription = new TextView(context);
+        adDescription.setTextColor(0xE6FFFFFF);
+        adDescription.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        adDescription.setMaxLines(1);
+        adDescription.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT
+        );
+        descriptionParams.topMargin = dp(3);
+        textContainer.addView(adDescription, descriptionParams);
+
+        callToAction = new TextView(context);
+        callToAction.setText("Install");
+        callToAction.setTextColor(0xFF2449C6);
+        callToAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        callToAction.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        callToAction.setGravity(Gravity.CENTER);
+        callToAction.setPadding(dp(16), dp(10), dp(16), dp(10));
+        callToAction.setBackground(roundedBackground(0xFFFFFFFF, dp(20)));
+        FrameLayout.LayoutParams actionParams = new FrameLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,
+                LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.CENTER_VERTICAL
+        );
+        actionParams.setMargins(0, 0, dp(14), 0);
+        overlay.addView(callToAction, actionParams);
 
         progressBar = new ProgressBar(context);
         LayoutParams progressParams = new LayoutParams(
@@ -51,6 +146,29 @@ public final class AdNetBannerView extends FrameLayout {
         );
         addView(progressBar, progressParams);
         progressBar.setVisibility(GONE);
+
+        if (attrs != null) {
+            android.content.res.TypedArray attributes = context.obtainStyledAttributes(
+                    attrs,
+                    R.styleable.AdNetBannerView,
+                    defStyleAttr,
+                    0
+            );
+            String placementId;
+            try {
+                placementId = attributes.getString(R.styleable.AdNetBannerView_adnetPlacementId);
+                String actionText = attributes.getString(R.styleable.AdNetBannerView_adnetCallToActionText);
+                if (actionText != null && !actionText.trim().isEmpty()) {
+                    callToAction.setText(actionText.trim());
+                }
+            } finally {
+                attributes.recycle();
+            }
+            if (placementId != null && !placementId.trim().isEmpty() && !isInEditMode()) {
+                String xmlPlacementId = placementId.trim();
+                post(() -> loadAd(xmlPlacementId));
+            }
+        }
     }
 
     public void setAdListener(AdListener listener) {
@@ -61,13 +179,22 @@ public final class AdNetBannerView extends FrameLayout {
         long requestId = ++requestSequence;
         if (placementId == null || placementId.trim().isEmpty()) {
             hideAd();
-            notifyFailure("A non-empty placement ID is required.");
+            notifyFailure("Enter the unique placement ID assigned in the developer dashboard.");
+            return;
+        }
+        String requestedPlacementId = placementId.trim();
+        if (!requestedPlacementId.matches("ADP-ID-[0-9]{7}-[0-9]{5}-[0-9]{5}")) {
+            hideAd();
+            notifyFailure("Use the ADP-ID placement ID assigned in the developer dashboard.");
             return;
         }
 
         imageView.setVisibility(GONE);
+        overlay.setVisibility(GONE);
+        setOnClickListener(null);
         progressBar.setVisibility(VISIBLE);
         setVisibility(VISIBLE);
+        reportEvent("request", requestedPlacementId, null);
 
         try {
             FirebaseFirestore.getInstance()
@@ -75,7 +202,7 @@ public final class AdNetBannerView extends FrameLayout {
                     .document(WORKSPACE_ID)
                     .collection("publicAds")
                     .whereEqualTo("appPackageName", getContext().getPackageName())
-                    .whereEqualTo("placementId", placementId.trim())
+                    .whereEqualTo("placementId", requestedPlacementId)
                     .whereEqualTo("format", FORMAT_BANNER)
                     .limit(1)
                     .get()
@@ -86,7 +213,7 @@ public final class AdNetBannerView extends FrameLayout {
                             notifyFailure("No matching banner ad is available for this placement.");
                             return;
                         }
-                        displayAd(snapshot.getDocuments().get(0), requestId);
+                        displayAd(snapshot.getDocuments().get(0), requestedPlacementId, requestId);
                     })
                     .addOnFailureListener(error -> {
                         if (requestId != requestSequence) return;
@@ -100,7 +227,7 @@ public final class AdNetBannerView extends FrameLayout {
         }
     }
 
-    private void displayAd(DocumentSnapshot ad, long requestId) {
+    private void displayAd(DocumentSnapshot ad, String placementId, long requestId) {
         String imageUrl = ad.getString("imageUrl");
         if (!isWebUrl(imageUrl)) {
             hideAd();
@@ -108,13 +235,19 @@ public final class AdNetBannerView extends FrameLayout {
             return;
         }
 
+        String adText = ad.getString("adText");
+        String adDescriptionText = ad.getString("adDescription");
+        adTitle.setText(adText == null || adText.trim().isEmpty() ? "Discover more" : adText.trim());
+        adDescription.setText(adDescriptionText == null ? "" : adDescriptionText.trim());
+        adDescription.setVisibility(adDescriptionText == null || adDescriptionText.trim().isEmpty() ? GONE : VISIBLE);
+
         String clickUrl = ad.getString("clickUrl");
         if (isWebUrl(clickUrl)) {
-            imageView.setOnClickListener(view -> openClickUrl(clickUrl));
-            imageView.setClickable(true);
+            setOnClickListener(view -> openClickUrl(clickUrl, placementId, ad.getId()));
+            callToAction.setVisibility(VISIBLE);
         } else {
-            imageView.setOnClickListener(null);
-            imageView.setClickable(false);
+            setOnClickListener(null);
+            callToAction.setVisibility(GONE);
         }
         Picasso.get()
                 .load(imageUrl)
@@ -124,6 +257,8 @@ public final class AdNetBannerView extends FrameLayout {
                         if (requestId != requestSequence) return;
                         progressBar.setVisibility(GONE);
                         imageView.setVisibility(VISIBLE);
+                        overlay.setVisibility(VISIBLE);
+                        reportEvent("impression", placementId, ad.getId());
                         if (adListener != null) adListener.onAdLoaded();
                     }
 
@@ -136,7 +271,7 @@ public final class AdNetBannerView extends FrameLayout {
                 });
     }
 
-    private void openClickUrl(String clickUrl) {
+    private void openClickUrl(String clickUrl, String placementId, String adId) {
         if (!isWebUrl(clickUrl)) {
             notifyFailure("The ad has no valid HTTPS or HTTP click URL.");
             return;
@@ -146,11 +281,34 @@ public final class AdNetBannerView extends FrameLayout {
         intent.addCategory(Intent.CATEGORY_BROWSABLE);
         try {
             getContext().startActivity(intent);
+            reportEvent("click", placementId, adId);
             if (adListener != null) adListener.onAdClicked();
         } catch (ActivityNotFoundException error) {
             notifyFailure("No browser app can open this ad's click URL.");
         } catch (SecurityException error) {
             notifyFailure(error.getLocalizedMessage());
+        }
+    }
+
+    private void reportEvent(String eventType, String placementId, String adId) {
+        try {
+            String countryCode = Locale.getDefault().getCountry().toUpperCase(Locale.US);
+            if (!countryCode.matches("[A-Z]{2}")) countryCode = "ZZ";
+            Map<String, Object> event = new HashMap<>();
+            event.put("eventType", eventType);
+            event.put("packageName", getContext().getPackageName());
+            event.put("placementId", placementId);
+            event.put("countryCode", countryCode);
+            event.put("timestamp", FieldValue.serverTimestamp());
+            if (adId != null) event.put("adId", adId);
+            FirebaseFirestore.getInstance()
+                    .collection("iplayAds")
+                    .document(WORKSPACE_ID)
+                    .collection("adEvents")
+                    .add(event)
+                    .addOnFailureListener(error -> Log.e(TAG, "Failed to record " + eventType + " event.", error));
+        } catch (IllegalStateException error) {
+            Log.e(TAG, "Firebase is unavailable; could not record " + eventType + " event.", error);
         }
     }
 
@@ -165,7 +323,20 @@ public final class AdNetBannerView extends FrameLayout {
     private void hideAd() {
         progressBar.setVisibility(GONE);
         imageView.setVisibility(GONE);
+        overlay.setVisibility(GONE);
+        setOnClickListener(null);
         setVisibility(GONE);
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable roundedBackground(int color, float radiusDp) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(radiusDp));
+        return background;
     }
 
     private void notifyFailure(String message) {
