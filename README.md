@@ -30,11 +30,11 @@ Add the SDK dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.iplaysoftsa.adnet-core:adnet-core:1.0.0")
+    implementation("com.github.iplaysoftsa:adnet-core:1.0.0")
 }
 ```
 
-The first published release will use the Git tag `1.0.0`.
+Release `1.0.0` is published from the Git tag `1.0.0`.
 
 ## Use a banner
 
