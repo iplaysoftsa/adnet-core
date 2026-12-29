@@ -27,11 +27,11 @@ Add the SDK dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.iplaysoftsa:adnet-core:1.2.2")
+    implementation("com.github.iplaysoftsa:adnet-core:1.2.3")
 }
 ```
 
-Release `1.2.2` is published from the Git tag `1.2.2`.
+The library version is `1.2.3`; publish it using the matching Git tag.
 
 ## Use a banner
 
@@ -55,7 +55,9 @@ Add the XML view to a layout. Set the placement ID copied from the developer das
 </FrameLayout>
 ```
 
-The banner has a transparent default background, 18dp rounded corners, and a subtle image/text/button entrance animation. It displays the ad image as a cropped background with a sponsored label and an `Install` call-to-action. Android does not render plain text between custom-view tags, so pass the slot ID and button text through XML attributes instead of writing placeholder text between the tags.
+The banner has a transparent default background, 12dp rounded corners, staggered headline, description, and button entrance animations. Image ads rotate every eight seconds; videos play muted and advance after playback completes (or reaches the playback limit). It displays an image or video behind a sponsored label and an `Install Now` call-to-action. Video is detected from the existing `imageUrl` when its path ends in `.mp4`; use a publicly accessible MP4 encoded with H.264. Android does not render plain text between custom-view tags, so pass the slot ID and button text through XML attributes instead of writing placeholder text between the tags.
+
+The SDK remains compatible with Android API 24 and newer. Image requests are resized to the banner bounds, and low-RAM devices use smaller video track/buffer targets and skip the continuous image zoom effect. For the widest device support and smooth playback, provide reasonably sized H.264 videos (up to 720p; 360p is preferable for low-RAM devices).
 
 The programmatic API is also available:
 
@@ -73,12 +75,12 @@ Each eligible Firestore document must include:
 - `appPackageName`: the host app's application ID
 - `placementId`: the requested placement
 - `format`: exactly `Banner`
-- `imageUrl`: an HTTP or HTTPS image URL
+- `imageUrl`: an HTTP or HTTPS image URL or an MP4 video URL encoded with H.264
 - `adText`: the banner headline
 - `adDescription`: a short description displayed under the headline
 - `clickUrl`: an HTTP or HTTPS destination URL
 
-The SDK performs a single inventory read for each `loadAd` call and uses the first matching document. It reports request, impression, and click events to Firestore. Country is derived from the device locale and is not verified geolocation; client-reported analytics can be spoofed.
+The SDK performs a single inventory read for each `loadAd` call, shuffles matching ads, and rotates through them without repeating an ad consecutively. It reports request, impression, and click events to Firestore. Country is derived from the device locale and is not verified geolocation; client-reported analytics can be spoofed.
 
 ## Build locally
 

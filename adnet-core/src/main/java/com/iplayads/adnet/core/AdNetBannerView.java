@@ -1,9 +1,11 @@
 package com.iplayads.adnet.core;
 
+import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -11,7 +13,11 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewPropertyAnimator;
 import android.view.animation.DecelerateInterpolator;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -26,10 +32,16 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.squareup.picasso.Callback;
 import com.squareup.picasso.Picasso;
 
+import androidx.annotation.OptIn;
+import androidx.media3.common.util.UnstableApi;
+
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+@OptIn(markerClass = UnstableApi.class)
 public class AdNetBannerView extends FrameLayout {
     private static final String TAG = "AdNetBannerView";
     private static final String FIREBASE_APP_NAME = "iPlayAdsNetwork";
@@ -40,15 +52,33 @@ public class AdNetBannerView extends FrameLayout {
     private static final String FIREBASE_STORAGE_BUCKET = "iplayadnet.firebasestorage.app";
     private static final String WORKSPACE_ID = "main";
     private static final String FORMAT_BANNER = "Banner";
+    private static final long ROTATION_INTERVAL_MS = 8_000L;
+    private static final long TRANSITION_DURATION_MS = 400L;
 
     private final ImageView imageView;
+    private final ImageView previousImageView;
     private final FrameLayout overlay;
+    private final VideoAdPresentation videoPresentation;
     private final TextView adTitle;
     private final TextView adDescription;
     private final TextView callToAction;
     private final ProgressBar progressBar;
+    private final boolean lowRamDevice;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AdRotation<DocumentSnapshot> adRotation =
+            new AdRotation<>(DocumentSnapshot::getId);
+    private final Runnable rotateRunnable = this::rotateToNextAd;
     private AdListener adListener;
     private long requestSequence;
+    private String currentPlacementId;
+    private String currentAdId;
+    private String pendingTitle;
+    private String pendingDescription;
+    private boolean currentMediaIsVideo;
+    private boolean videoPlaybackFinished;
+    private boolean adContentRevealed;
+    private boolean impressionRecordedForCurrentDisplay;
+    private boolean loadedCallbackReported;
 
     public AdNetBannerView(Context context) {
         this(context, null);
@@ -60,7 +90,10 @@ public class AdNetBannerView extends FrameLayout {
 
     public AdNetBannerView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        setBackground(roundedBackground(0x00000000, dp(18)));
+        ActivityManager activityManager =
+                (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        lowRamDevice = activityManager != null && activityManager.isLowRamDevice();
+        setBackground(roundedBackground(0x00000000, dp(12)));
         setClipToOutline(true);
         setMinimumHeight(dp(90));
 
@@ -69,6 +102,11 @@ public class AdNetBannerView extends FrameLayout {
         imageView.setContentDescription("Advertisement. Install.");
         imageView.setVisibility(GONE);
         addView(imageView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        previousImageView = new ImageView(context);
+        previousImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        previousImageView.setVisibility(GONE);
+        addView(previousImageView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         overlay = new FrameLayout(context);
         GradientDrawable scrim = new GradientDrawable(
@@ -79,6 +117,10 @@ public class AdNetBannerView extends FrameLayout {
         overlay.setVisibility(GONE);
         overlay.setClickable(false);
         addView(overlay, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        videoPresentation = new VideoAdPresentation(context);
+        videoPresentation.setVisibility(GONE);
+        addView(videoPresentation, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         TextView sponsoredLabel = new TextView(context);
         sponsoredLabel.setText("SPONSORED");
@@ -132,7 +174,7 @@ public class AdNetBannerView extends FrameLayout {
         textContainer.addView(adDescription, descriptionParams);
 
         callToAction = new TextView(context);
-        callToAction.setText("Install");
+        callToAction.setText("OPEN APP");
         callToAction.setTextColor(0xFF2449C6);
         callToAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         callToAction.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -155,6 +197,30 @@ public class AdNetBannerView extends FrameLayout {
         );
         addView(progressBar, progressParams);
         progressBar.setVisibility(GONE);
+
+        videoPresentation.setListener(new VideoAdPresentation.Listener() {
+            @Override
+            public void onVideoVisible() {
+                if (!currentMediaIsVideo) return;
+                imageView.setVisibility(GONE);
+                previousImageView.setVisibility(GONE);
+                overlay.setVisibility(GONE);
+                videoPresentation.animate()
+                        .alpha(1f)
+                        .setDuration(TRANSITION_DURATION_MS)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+                progressBar.setVisibility(GONE);
+                markCreativeVisible();
+            }
+
+            @Override
+            public void onVideoFinished() {
+                if (!currentMediaIsVideo) return;
+                videoPlaybackFinished = true;
+                scheduleVideoRotation();
+            }
+        });
 
         if (attrs != null) {
             android.content.res.TypedArray attributes = context.obtainStyledAttributes(
@@ -186,6 +252,16 @@ public class AdNetBannerView extends FrameLayout {
 
     public void loadAd(String placementId) {
         long requestId = ++requestSequence;
+        stopRotation();
+        adRotation.setItems(new ArrayList<>());
+        videoPresentation.stop();
+        videoPresentation.setVisibility(GONE);
+        currentPlacementId = null;
+        currentAdId = null;
+        adContentRevealed = false;
+        impressionRecordedForCurrentDisplay = false;
+        loadedCallbackReported = false;
+        videoPlaybackFinished = false;
         if (placementId == null || placementId.trim().isEmpty()) {
             hideAd();
             notifyFailure("Enter the unique placement ID assigned in the developer dashboard.");
@@ -214,16 +290,17 @@ public class AdNetBannerView extends FrameLayout {
                     .whereEqualTo("appPackageName", getContext().getPackageName())
                     .whereEqualTo("placementId", requestedPlacementId)
                     .whereEqualTo("format", FORMAT_BANNER)
-                    .limit(1)
                     .get()
                     .addOnSuccessListener(snapshot -> {
                         if (requestId != requestSequence) return;
                         if (snapshot.isEmpty()) {
+                            adRotation.setItems(new ArrayList<>());
                             hideAd();
                             notifyFailure("No matching banner ad is available for this placement.");
                             return;
                         }
-                        displayAd(snapshot.getDocuments().get(0), requestedPlacementId, requestId);
+                        adRotation.setItems(snapshot.getDocuments());
+                        displayAd(adRotation.next(), requestedPlacementId, requestId);
                     })
                     .addOnFailureListener(error -> {
                         if (requestId != requestSequence) return;
@@ -238,68 +315,131 @@ public class AdNetBannerView extends FrameLayout {
     }
 
     private void displayAd(DocumentSnapshot ad, String placementId, long requestId) {
-        String imageUrl = ad.getString("imageUrl");
-        if (!isWebUrl(imageUrl)) {
+        stopRotation();
+        boolean transitioningFromVideo = currentMediaIsVideo;
+        if (adContentRevealed) beginAdTransition();
+        currentPlacementId = placementId;
+        currentAdId = ad.getId();
+        adContentRevealed = false;
+        impressionRecordedForCurrentDisplay = false;
+        loadedCallbackReported = false;
+        videoPlaybackFinished = false;
+
+        String creativeUrl = ad.getString("imageUrl");
+        boolean isVideo = isMp4Url(creativeUrl);
+        if (!isWebUrl(creativeUrl)) {
             hideAd();
-            notifyFailure("The ad has no valid HTTPS or HTTP image URL.");
+            notifyFailure(isVideo
+                    ? "The ad has no valid HTTPS or HTTP video URL."
+                    : "The ad has no valid HTTPS or HTTP image URL.");
             return;
         }
 
         String adText = ad.getString("adText");
         String adDescriptionText = ad.getString("adDescription");
-        adTitle.setText(adText == null || adText.trim().isEmpty() ? "Discover more" : adText.trim());
-        adDescription.setText(adDescriptionText == null ? "" : adDescriptionText.trim());
-        adDescription.setVisibility(adDescriptionText == null || adDescriptionText.trim().isEmpty() ? GONE : VISIBLE);
+        pendingTitle = adText == null || adText.trim().isEmpty() ? "Discover more" : adText.trim();
+        pendingDescription = adDescriptionText == null ? "" : adDescriptionText.trim();
 
         String clickUrl = ad.getString("clickUrl");
         if (isWebUrl(clickUrl)) {
-            setOnClickListener(view -> openClickUrl(clickUrl, placementId, ad.getId()));
+            View.OnClickListener clickListener =
+                    view -> openClickUrl(clickUrl, placementId, ad.getId());
+            setOnClickListener(clickListener);
+            callToAction.setOnClickListener(clickListener);
+            callToAction.setText(normalizeCallToAction(callToAction.getText().toString()));
             callToAction.setVisibility(VISIBLE);
         } else {
             setOnClickListener(null);
+            callToAction.setOnClickListener(null);
             callToAction.setVisibility(GONE);
         }
+        currentMediaIsVideo = isVideo;
+        if (isVideo) {
+            videoPresentation.setAlpha(0f);
+            videoPresentation.setVisibility(VISIBLE);
+            videoPresentation.bringToFront();
+            progressBar.setVisibility(GONE);
+            videoPresentation.play(
+                    ad.getId(),
+                    creativeUrl,
+                    pendingTitle,
+                    pendingDescription,
+                    callToAction.getText().toString(),
+                    isWebUrl(clickUrl)
+                            ? view -> openClickUrl(clickUrl, placementId, ad.getId())
+                            : null
+            );
+            return;
+        }
+
+        if (transitioningFromVideo) {
+            videoPresentation.pause();
+        } else {
+            videoPresentation.stop();
+            videoPresentation.setVisibility(GONE);
+            videoPresentation.setAlpha(1f);
+        }
+        imageView.bringToFront();
+        previousImageView.bringToFront();
+        overlay.bringToFront();
+        progressBar.bringToFront();
         Picasso.get()
-                .load(imageUrl)
+                .load(creativeUrl)
+                .fit()
+                .centerCrop()
                 .into(imageView, new Callback() {
                     @Override
                     public void onSuccess() {
                         if (requestId != requestSequence) return;
-                        progressBar.setVisibility(GONE);
                         imageView.setAlpha(0f);
-                        imageView.setScaleX(1.025f);
-                        imageView.setScaleY(1.025f);
+                        imageView.setTranslationX(dp(14));
+                        float startScale = lowRamDevice ? 1f : 1.04f;
+                        imageView.setScaleX(startScale);
+                        imageView.setScaleY(startScale);
                         imageView.setVisibility(VISIBLE);
-                        imageView.animate()
-                                .alpha(1f)
-                                .scaleX(1f)
-                                .scaleY(1f)
-                                .setDuration(360)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
-                        overlay.setAlpha(0f);
-                        overlay.setTranslationY(dp(6));
-                        overlay.setVisibility(VISIBLE);
-                        overlay.animate()
-                                .alpha(1f)
-                                .translationY(0f)
-                                .setStartDelay(60)
-                                .setDuration(320)
-                                .setInterpolator(new DecelerateInterpolator())
-                                .start();
-                        if (callToAction.getVisibility() == VISIBLE) {
-                            callToAction.setScaleX(0.94f);
-                            callToAction.setScaleY(0.94f);
-                            callToAction.animate()
-                                    .scaleX(1f)
-                                    .scaleY(1f)
-                                    .setStartDelay(120)
-                                    .setDuration(260)
+                        if (transitioningFromVideo) {
+                            videoPresentation.animate()
+                                    .alpha(0f)
+                                    .setDuration(TRANSITION_DURATION_MS)
                                     .setInterpolator(new DecelerateInterpolator())
+                                    .withEndAction(() -> {
+                                        videoPresentation.stop();
+                                        videoPresentation.setVisibility(GONE);
+                                        videoPresentation.setAlpha(1f);
+                                    })
                                     .start();
                         }
-                        reportEvent("impression", placementId, ad.getId());
-                        if (adListener != null) adListener.onAdLoaded();
+                        ViewPropertyAnimator imageTransition = imageView.animate()
+                                .alpha(1f)
+                                .translationX(0f)
+                                .scaleX(lowRamDevice ? 1f : 1.02f)
+                                .scaleY(lowRamDevice ? 1f : 1.02f)
+                                .setDuration(TRANSITION_DURATION_MS)
+                                .setInterpolator(new DecelerateInterpolator());
+                        if (!lowRamDevice) {
+                            imageTransition.withEndAction(() -> imageView.animate()
+                                    .scaleX(1.06f)
+                                    .scaleY(1.06f)
+                                    .setDuration(ROTATION_INTERVAL_MS)
+                                    .setInterpolator(new DecelerateInterpolator())
+                                    .start());
+                        }
+                        imageTransition.start();
+                        if (previousImageView.getVisibility() == VISIBLE) {
+                            previousImageView.animate()
+                                    .alpha(0f)
+                                    .translationX(-dp(10))
+                                    .setDuration(TRANSITION_DURATION_MS)
+                                    .setInterpolator(new DecelerateInterpolator())
+                                    .withEndAction(() -> {
+                                        previousImageView.setVisibility(GONE);
+                                        previousImageView.setImageDrawable(null);
+                                        previousImageView.setAlpha(1f);
+                                        previousImageView.setTranslationX(0f);
+                                    })
+                                    .start();
+                        }
+                        revealAdContent(placementId, ad.getId(), requestId);
                     }
 
                     @Override
@@ -309,6 +449,200 @@ public class AdNetBannerView extends FrameLayout {
                         notifyFailure(error.getLocalizedMessage());
                     }
                 });
+    }
+
+    private void revealAdContent(String placementId, String adId, long requestId) {
+        if (requestId != requestSequence || adContentRevealed) return;
+        adTitle.setText(pendingTitle);
+        adDescription.setText(pendingDescription);
+        adDescription.setVisibility(pendingDescription.isEmpty() ? GONE : VISIBLE);
+        progressBar.setVisibility(GONE);
+        overlay.setAlpha(0f);
+        overlay.setTranslationY(dp(5));
+        overlay.setTranslationX(dp(8));
+        overlay.setVisibility(VISIBLE);
+        overlay.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .translationX(0f)
+                .setStartDelay(50)
+                .setDuration(TRANSITION_DURATION_MS)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+
+        adTitle.setAlpha(0f);
+        adTitle.setTranslationY(dp(5));
+        adTitle.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(0)
+                .setDuration(400)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+        if (adDescription.getVisibility() == VISIBLE) {
+            adDescription.setAlpha(0f);
+            adDescription.setTranslationY(dp(4));
+            adDescription.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(300)
+                    .setDuration(400)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
+        if (callToAction.getVisibility() == VISIBLE) {
+            callToAction.setScaleX(0.94f);
+            callToAction.setScaleY(0.94f);
+            callToAction.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(600)
+                    .setDuration(400)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
+        if (previousImageView.getVisibility() == VISIBLE) {
+            previousImageView.animate()
+                    .alpha(0f)
+                    .translationX(-dp(10))
+                    .setDuration(TRANSITION_DURATION_MS)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> {
+                        previousImageView.setVisibility(GONE);
+                        previousImageView.setImageDrawable(null);
+                        previousImageView.setAlpha(1f);
+                        previousImageView.setTranslationX(0f);
+                    })
+                    .start();
+        }
+        markCreativeVisible();
+        scheduleRotation();
+    }
+
+    private void markCreativeVisible() {
+        adContentRevealed = true;
+        mainHandler.post(this::recordImpressionIfVisible);
+        if (adListener != null && !loadedCallbackReported) {
+            loadedCallbackReported = true;
+            adListener.onAdLoaded();
+        }
+    }
+
+    private void beginAdTransition() {
+        overlay.animate().cancel();
+        adTitle.animate().cancel();
+        adDescription.animate().cancel();
+        callToAction.animate().cancel();
+        if (!currentMediaIsVideo && imageView.getDrawable() != null) {
+            previousImageView.setImageDrawable(imageView.getDrawable());
+            previousImageView.setAlpha(1f);
+            previousImageView.setTranslationX(0f);
+            previousImageView.setVisibility(VISIBLE);
+            previousImageView.bringToFront();
+            overlay.bringToFront();
+            progressBar.bringToFront();
+        }
+        overlay.animate()
+                .alpha(0f)
+                .translationX(-dp(8))
+                .setDuration(TRANSITION_DURATION_MS)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+    }
+
+    private void rotateToNextAd() {
+        if (!isAdVisibleToUser() || currentPlacementId == null) return;
+        DocumentSnapshot nextAd = adRotation.next();
+        if (nextAd != null) displayAd(nextAd, currentPlacementId, requestSequence);
+    }
+
+    private void scheduleRotation() {
+        stopRotation();
+        if (!currentMediaIsVideo && adRotation.hasMultipleItems() && isAdVisibleToUser()) {
+            mainHandler.postDelayed(rotateRunnable, ROTATION_INTERVAL_MS);
+        }
+    }
+
+    private void scheduleVideoRotation() {
+        stopRotation();
+        if (currentMediaIsVideo && adRotation.hasMultipleItems() && isAdVisibleToUser()) {
+            mainHandler.postDelayed(rotateRunnable, ROTATION_INTERVAL_MS);
+        }
+    }
+
+    private void stopRotation() {
+        mainHandler.removeCallbacks(rotateRunnable);
+    }
+
+    private boolean isAdVisibleToUser() {
+        if (getVisibility() != VISIBLE || !isShown()) return false;
+        Rect visibleBounds = new Rect();
+        return getGlobalVisibleRect(visibleBounds) && visibleBounds.width() > 0 && visibleBounds.height() > 0;
+    }
+
+    private void recordImpressionIfVisible() {
+        if (!adContentRevealed || impressionRecordedForCurrentDisplay || !isAdVisibleToUser()
+                || currentPlacementId == null || currentAdId == null) return;
+        impressionRecordedForCurrentDisplay = true;
+        reportEvent("impression", currentPlacementId, currentAdId);
+    }
+
+    private String normalizeCallToAction(String configuredText) {
+        String value = configuredText == null ? "" : configuredText.trim();
+        String lowerCase = value.toLowerCase(Locale.US);
+        if (lowerCase.contains("install")) return "INSTALL NOW";
+        if (lowerCase.contains("download")) return "DOWNLOAD NOW";
+        if (lowerCase.isEmpty() || lowerCase.contains("open")) return "OPEN APP";
+        return value.toUpperCase(Locale.US);
+    }
+
+    private boolean isMp4Url(String value) {
+        if (!isWebUrl(value)) return false;
+        String path = Uri.parse(value.trim()).getPath();
+        return path != null && path.toLowerCase(Locale.US).endsWith(".mp4");
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        updateVisibilityState();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        updateVisibilityState();
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        updateVisibilityState();
+    }
+
+    private void updateVisibilityState() {
+        if (isAdVisibleToUser()) {
+            mainHandler.post(this::recordImpressionIfVisible);
+            if (currentMediaIsVideo) {
+                if (videoPlaybackFinished) scheduleVideoRotation();
+            } else {
+                scheduleRotation();
+            }
+        } else {
+            stopRotation();
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mainHandler.post(this::updateVisibilityState);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        stopRotation();
+        super.onDetachedFromWindow();
     }
 
     private void openClickUrl(String clickUrl, String placementId, String adId) {
@@ -390,23 +724,48 @@ public class AdNetBannerView extends FrameLayout {
     }
 
     private void hideAd() {
+        stopRotation();
         resetBannerAnimation();
+        videoPresentation.stop();
+        videoPresentation.setVisibility(GONE);
         progressBar.setVisibility(GONE);
         imageView.setVisibility(GONE);
+        previousImageView.setVisibility(GONE);
+        previousImageView.setImageDrawable(null);
         overlay.setVisibility(GONE);
         setOnClickListener(null);
+        callToAction.setOnClickListener(null);
         setVisibility(GONE);
+        currentPlacementId = null;
+        currentAdId = null;
+        currentMediaIsVideo = false;
+        videoPlaybackFinished = false;
+        adContentRevealed = false;
+        impressionRecordedForCurrentDisplay = false;
     }
 
     private void resetBannerAnimation() {
         imageView.animate().cancel();
+        previousImageView.animate().cancel();
         overlay.animate().cancel();
         callToAction.animate().cancel();
         imageView.setAlpha(1f);
         imageView.setScaleX(1f);
         imageView.setScaleY(1f);
+        imageView.setTranslationX(0f);
+        previousImageView.setAlpha(1f);
+        previousImageView.setTranslationX(0f);
+        videoPresentation.animate().cancel();
+        videoPresentation.setAlpha(1f);
         overlay.setAlpha(1f);
         overlay.setTranslationY(0f);
+        overlay.setTranslationX(0f);
+        adTitle.animate().cancel();
+        adDescription.animate().cancel();
+        adTitle.setAlpha(1f);
+        adTitle.setTranslationY(0f);
+        adDescription.setAlpha(1f);
+        adDescription.setTranslationY(0f);
         callToAction.setScaleX(1f);
         callToAction.setScaleY(1f);
     }

@@ -28,7 +28,9 @@ android {
 dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
+    implementation(libs.androidx.media3.exoplayer)
     implementation(libs.picasso)
+    testImplementation(libs.junit)
 }
 
 afterEvaluate {
@@ -38,7 +40,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.iplaysoftsa.adnet-core"
                 artifactId = "adnet-core"
-                version = "1.2.2"
+                version = "1.2.3"
             }
         }
     }
