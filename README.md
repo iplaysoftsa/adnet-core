@@ -27,11 +27,11 @@ Add the SDK dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.iplaysoftsa:adnet-core:1.2.3")
+    implementation("com.github.iplaysoftsa:adnet-core:1.2.4")
 }
 ```
 
-The library version is `1.2.3`; publish it using the matching Git tag.
+The library version is `1.2.4`; publish it using the matching Git tag.
 
 ## Use a banner
 

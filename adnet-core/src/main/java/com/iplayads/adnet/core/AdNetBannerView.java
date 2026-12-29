@@ -383,6 +383,7 @@ public class AdNetBannerView extends FrameLayout {
         previousImageView.bringToFront();
         overlay.bringToFront();
         progressBar.bringToFront();
+        imageView.setVisibility(INVISIBLE);
         Picasso.get()
                 .load(creativeUrl)
                 .fit()
