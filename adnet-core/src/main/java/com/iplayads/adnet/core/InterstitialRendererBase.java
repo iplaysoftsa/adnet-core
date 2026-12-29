@@ -1,0 +1,150 @@
+package com.iplayads.adnet.core;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import com.squareup.picasso.Picasso;
+
+abstract class InterstitialRendererBase implements InterstitialCreativeRenderer {
+    protected static FrameLayout.LayoutParams fill() {
+        return new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        );
+    }
+
+    protected void loadImage(ImageView target, String url) {
+        if (!TextUtils.isEmpty(url)) Picasso.get().load(url).fit().centerCrop().into(target);
+    }
+
+    protected void addChrome(Context context, FrameLayout host, InterstitialAdContent content,
+                             InterstitialDesignConfig design, Runnable onClose) {
+        View overlay = new View(context);
+        overlay.setLayoutParams(fill());
+        overlay.setBackground(gradient(design));
+        overlay.setAlpha(design.overlayOpacity);
+        host.addView(overlay);
+
+        TextView badge = new TextView(context);
+        badge.setText("SPONSORED");
+        badge.setTextColor(design.badgeText);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.badgeTextSize);
+        badge.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        badge.setPadding(dp(context,7), dp(context,3), dp(context,7), dp(context,3));
+        badge.setBackground(rounded(design.badgeBackground, design.badgeRadius));
+        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START);
+        badgeParams.setMargins(dp(context,16), dp(context,18), 0, 0);
+        host.addView(badge, badgeParams);
+
+        TextView close = new TextView(context);
+        close.setText("×");
+        close.setTextColor(design.closeIcon);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        close.setGravity(Gravity.CENTER);
+        close.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        close.setBackground(rounded(design.closeBackground, design.closeSize / 2));
+        close.setAlpha(design.closeOpacity);
+        close.setOnClickListener(view -> onClose.run());
+        FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
+                dp(context,design.closeSize), dp(context,design.closeSize),
+                Gravity.TOP | Gravity.END);
+        closeParams.setMargins(0, dp(context,14), dp(context,14), 0);
+        host.addView(close, closeParams);
+
+        TextView title = new TextView(context);
+        title.setText(content.headline);
+        title.setTextColor(design.headlineColor);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.headlineSize);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, design.headlineWeight);
+        title.setGravity(design.textAlign);
+        title.setLineSpacing(0f, design.lineHeight);
+        title.setPadding(dp(context,18), 0, dp(context,18), dp(context,6));
+        title.setAlpha(0f);
+
+        TextView description = new TextView(context);
+        description.setText(content.description);
+        description.setTextColor(design.descriptionColor);
+        description.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.descriptionSize);
+        description.setGravity(design.textAlign);
+        description.setLineSpacing(0f, design.lineHeight);
+        description.setPadding(dp(context,18), 0, dp(context,18), dp(context,14));
+        description.setAlpha(0f);
+
+        TextView cta = new TextView(context);
+        cta.setText(content.cta);
+        cta.setTextColor(design.buttonText);
+        cta.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.buttonTextSize);
+        cta.setTypeface(android.graphics.Typeface.DEFAULT, design.buttonFontWeight);
+        cta.setGravity(Gravity.CENTER);
+        cta.setPadding(dp(context,design.buttonPadding),
+                dp(context,design.buttonPadding),
+                dp(context,design.buttonPadding),
+                dp(context,design.buttonPadding));
+        cta.setBackground(rounded(design.buttonBackground, design.buttonRadius));
+        if (design.buttonBorderWidth > 0) {
+            GradientDrawable ctaBackground = rounded(design.buttonBackground, design.buttonRadius);
+            ctaBackground.setStroke(dp(context, design.buttonBorderWidth), design.buttonBorder);
+            cta.setBackground(ctaBackground);
+        }
+        cta.setAlpha(0f);
+        cta.setOnClickListener(view -> {
+            if (content.clickUrl != null) {
+                android.content.Intent intent = new android.content.Intent(
+                        android.content.Intent.ACTION_VIEW, android.net.Uri.parse(content.clickUrl));
+                context.startActivity(intent);
+            }
+        });
+
+        android.widget.LinearLayout textContainer = new android.widget.LinearLayout(context);
+        textContainer.setOrientation(android.widget.LinearLayout.VERTICAL);
+        textContainer.setGravity(design.textAlign);
+        textContainer.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM));
+        textContainer.setPadding(0, dp(context,18), 0, dp(context,24));
+        textContainer.addView(title);
+        textContainer.addView(description);
+        host.addView(textContainer);
+        FrameLayout.LayoutParams ctaParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        ctaParams.bottomMargin = dp(context,92);
+        host.addView(cta, ctaParams);
+
+        title.animate().alpha(1f).translationY(0f).setStartDelay(60).setDuration(400).start();
+        description.animate().alpha(1f).translationY(0f).setStartDelay(170).setDuration(360).start();
+        cta.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(280).setDuration(350).start();
+    }
+
+    private GradientDrawable gradient(InterstitialDesignConfig design) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(design.gradientEnabled
+                ? design.gradientStart : design.overlayColor);
+        drawable.setCornerRadius(0f);
+        if (design.gradientEnabled) drawable.setColors(new int[]{design.gradientStart, design.gradientEnd});
+        return drawable;
+    }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(radius);
+        return drawable;
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+}

@@ -883,6 +883,10 @@ public class AdNetBannerView extends FrameLayout {
         return FirebaseFirestore.getInstance(firebaseApp);
     }
 
+    static FirebaseFirestore getAdsFirestoreForInterstitial(Context context) {
+        return getAdsFirestore(context);
+    }
+
     private boolean isWebUrl(String value) {
         if (value == null || value.trim().isEmpty()) return false;
         Uri uri = Uri.parse(value.trim());
