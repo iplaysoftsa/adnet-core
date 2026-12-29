@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.List;
 
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class AdNetInterstitialView extends FrameLayout {
     private static final String WORKSPACE_ID = "main";
     private final FrameLayout creativeHost;
