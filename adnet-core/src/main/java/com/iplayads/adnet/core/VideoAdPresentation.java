@@ -265,6 +265,61 @@ final class VideoAdPresentation extends FrameLayout {
         if (player != null) player.pause();
     }
 
+    boolean canReplay() {
+        return mediaUrl != null && !failed;
+    }
+
+    void replay() {
+        if (!canReplay() || player == null) return;
+        mainHandler.removeCallbacks(progressCheck);
+        mainHandler.removeCallbacks(loadTimeout);
+        headline.animate().cancel();
+        description.animate().cancel();
+        callToAction.animate().cancel();
+        headline.setAlpha(0f);
+        headline.setTranslationY(dp(16));
+        headline.setScaleX(0.97f);
+        headline.setScaleY(0.97f);
+        description.setAlpha(0f);
+        description.setTranslationY(dp(10));
+        callToAction.setAlpha(0f);
+        callToAction.setScaleX(0.92f);
+        callToAction.setScaleY(0.92f);
+        callToAction.setVisibility(GONE);
+        callToActionShown = false;
+        finished = false;
+        firstFrameRendered = false;
+        videoSurface.setAlpha(0f);
+        videoSurface.animate()
+                .alpha(1f)
+                .setDuration(450)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+        player.seekTo(0L);
+        player.play();
+        headline.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay(60)
+                .setDuration(400)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+        if (description.getVisibility() == VISIBLE) {
+            description.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(170)
+                    .setDuration(360)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
+        if (listener != null) listener.onVideoVisible();
+        startProgressCheck();
+        startLoadTimeout();
+    }
+
     private void preparePlayer(boolean resume) {
         if (mediaUrl == null || failed || finished) return;
         if (player == null) {

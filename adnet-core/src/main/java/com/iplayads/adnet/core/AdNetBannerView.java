@@ -54,6 +54,7 @@ public class AdNetBannerView extends FrameLayout {
     private static final String WORKSPACE_ID = "main";
     private static final String FORMAT_BANNER = "Banner";
     private static final long ROTATION_INTERVAL_MS = 8_000L;
+    private static final long VIDEO_REPLAY_DELAY_MS = 5_000L;
     private static final long IMAGE_ZOOM_PHASE_DURATION_MS = 4_000L;
     private static final long TRANSITION_DURATION_MS = 400L;
 
@@ -590,7 +591,17 @@ public class AdNetBannerView extends FrameLayout {
         rotationScheduled = false;
         if (!canRotate() || currentPlacementId == null) return;
         DocumentSnapshot nextAd = adRotation.next();
-        if (nextAd != null) displayAd(nextAd, currentPlacementId, requestSequence);
+        if (nextAd == null) return;
+        if (currentMediaIsVideo && videoPlaybackFinished && videoPresentation.canReplay()
+                && nextAd.getId().equals(currentAdId)) {
+            videoPlaybackFinished = false;
+            adContentRevealed = false;
+            impressionRecordedForCurrentDisplay = false;
+            loadedCallbackReported = false;
+            videoPresentation.replay();
+            return;
+        }
+        displayAd(nextAd, currentPlacementId, requestSequence);
     }
 
     private boolean canRotate() {
@@ -657,7 +668,10 @@ public class AdNetBannerView extends FrameLayout {
     }
 
     private void scheduleVideoRotation() {
-        if (currentMediaIsVideo && videoPlaybackFinished) scheduleRotation();
+        if (!currentMediaIsVideo || !videoPlaybackFinished || !canRotate() || rotationScheduled) return;
+        if (!adRotation.hasMultipleItems() && !videoPresentation.canReplay()) return;
+        rotationScheduled = true;
+        mainHandler.postDelayed(rotateRunnable, VIDEO_REPLAY_DELAY_MS);
     }
 
     private void stopRotation() {
