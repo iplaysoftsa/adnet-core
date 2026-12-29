@@ -27,11 +27,11 @@ Add the SDK dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.iplaysoftsa:adnet-core:1.2.4")
+    implementation("com.github.iplaysoftsa:adnet-core:1.2.5")
 }
 ```
 
-The library version is `1.2.4`; publish it using the matching Git tag.
+The library version is `1.2.5`; publish it using the matching Git tag.
 
 ## Use a banner
 
@@ -55,7 +55,7 @@ Add the XML view to a layout. Set the placement ID copied from the developer das
 </FrameLayout>
 ```
 
-The banner has a transparent default background, 12dp rounded corners, staggered headline, description, and button entrance animations. Image ads rotate every eight seconds; videos play muted and advance after playback completes (or reaches the playback limit). It displays an image or video behind a sponsored label and an `Install Now` call-to-action. Video is detected from the existing `imageUrl` when its path ends in `.mp4`; use a publicly accessible MP4 encoded with H.264. Android does not render plain text between custom-view tags, so pass the slot ID and button text through XML attributes instead of writing placeholder text between the tags.
+The banner has a transparent default background, 12dp rounded corners, staggered headline, description, and button entrance animations. Image ads gently zoom in and out while displayed and rotate every eight seconds when multiple ads are available; videos play muted and advance after playback completes (or reaches the playback limit). It displays an image or video behind a sponsored label and an `Install` call-to-action. Video is detected from the existing `imageUrl` when its path ends in `.mp4`; use a publicly accessible MP4 encoded with H.264. Android does not render plain text between custom-view tags, so pass the slot ID and button text through XML attributes instead of writing placeholder text between the tags.
 
 The SDK remains compatible with Android API 24 and newer. Image requests are resized to the banner bounds, and low-RAM devices use smaller video track/buffer targets and skip the continuous image zoom effect. For the widest device support and smooth playback, provide reasonably sized H.264 videos (up to 720p; 360p is preferable for low-RAM devices).
 
