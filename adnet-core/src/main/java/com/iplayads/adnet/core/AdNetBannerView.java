@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -29,6 +31,12 @@ import java.util.Map;
 
 public class AdNetBannerView extends FrameLayout {
     private static final String TAG = "AdNetBannerView";
+    private static final String FIREBASE_APP_NAME = "iPlayAdsNetwork";
+    private static final String FIREBASE_API_KEY = "AIzaSyA-3XQaGoV67fiuc4Ld2LzJrEL4Xy1Zt3E";
+    private static final String FIREBASE_APPLICATION_ID = "1:140123343979:web:ae6ff326aacf0a4dbff52e";
+    private static final String FIREBASE_PROJECT_ID = "iplayadnet";
+    private static final String FIREBASE_MESSAGING_SENDER_ID = "140123343979";
+    private static final String FIREBASE_STORAGE_BUCKET = "iplayadnet.firebasestorage.app";
     private static final String WORKSPACE_ID = "main";
     private static final String FORMAT_BANNER = "Banner";
 
@@ -197,7 +205,7 @@ public class AdNetBannerView extends FrameLayout {
         reportEvent("request", requestedPlacementId, null);
 
         try {
-            FirebaseFirestore.getInstance()
+            getAdsFirestore(getContext())
                     .collection("iplayAds")
                     .document(WORKSPACE_ID)
                     .collection("publicAds")
@@ -301,7 +309,7 @@ public class AdNetBannerView extends FrameLayout {
             event.put("countryCode", countryCode);
             event.put("timestamp", FieldValue.serverTimestamp());
             if (adId != null) event.put("adId", adId);
-            FirebaseFirestore.getInstance()
+            getAdsFirestore(getContext())
                     .collection("iplayAds")
                     .document(WORKSPACE_ID)
                     .collection("adEvents")
@@ -310,6 +318,35 @@ public class AdNetBannerView extends FrameLayout {
         } catch (IllegalStateException error) {
             Log.e(TAG, "Firebase is unavailable; could not record " + eventType + " event.", error);
         }
+    }
+
+    private static FirebaseFirestore getAdsFirestore(Context context) {
+        FirebaseApp firebaseApp;
+        synchronized (AdNetBannerView.class) {
+            try {
+                firebaseApp = FirebaseApp.getInstance(FIREBASE_APP_NAME);
+            } catch (IllegalStateException notInitialized) {
+                FirebaseOptions options = new FirebaseOptions.Builder()
+                        .setApiKey(FIREBASE_API_KEY)
+                        .setApplicationId(FIREBASE_APPLICATION_ID)
+                        .setProjectId(FIREBASE_PROJECT_ID)
+                        .setGcmSenderId(FIREBASE_MESSAGING_SENDER_ID)
+                        .setStorageBucket(FIREBASE_STORAGE_BUCKET)
+                        .build();
+                firebaseApp = FirebaseApp.initializeApp(
+                        context.getApplicationContext(),
+                        options,
+                        FIREBASE_APP_NAME
+                );
+                if (firebaseApp == null) {
+                    throw new IllegalStateException("Could not initialize the iPlay Ads Firebase app.");
+                }
+            }
+        }
+        if (!FIREBASE_PROJECT_ID.equals(firebaseApp.getOptions().getProjectId())) {
+            throw new IllegalStateException("The iPlay Ads Firebase app is configured for a different project.");
+        }
+        return FirebaseFirestore.getInstance(firebaseApp);
     }
 
     private boolean isWebUrl(String value) {

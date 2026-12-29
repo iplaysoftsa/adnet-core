@@ -5,12 +5,9 @@
 ## Requirements
 
 - Android `minSdk` 24 or newer
-- Firebase initialized in the host app using the Google services Gradle plugin and its own `google-services.json`
 - Firestore rules that permit reads of `iplayAds/{workspaceId}/publicAds`
 
-The SDK does not need Firebase Storage or Cloud Functions. Keep app-specific `google-services.json` files out of source control.
-
-Apply the Google services plugin to the host application module and place its matching `google-services.json` in that module's directory. Firebase app initialization is then performed by the host app.
+The SDK connects to the iPlay Ads Firebase project through its own named Firebase app, independently of the host app's default Firebase configuration. The host app can keep its own Firebase project and does not need to add a `google-services.json` just for iPlay Ads. The SDK does not use Firebase Storage or Cloud Functions.
 
 ## Install from JitPack
 
@@ -30,11 +27,11 @@ Add the SDK dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.iplaysoftsa:adnet-core:1.1.0")
+    implementation("com.github.iplaysoftsa:adnet-core:1.2.0")
 }
 ```
 
-Release `1.1.0` is published from the Git tag `1.1.0`.
+Release `1.2.0` is published from the Git tag `1.2.0`.
 
 ## Use a banner
 
