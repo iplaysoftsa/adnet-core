@@ -59,7 +59,7 @@ public class AdNetBannerView extends FrameLayout {
 
     public AdNetBannerView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        setBackground(roundedBackground(0xFF17233E, dp(14)));
+        setBackground(roundedBackground(0x00000000, dp(14)));
         setClipToOutline(true);
         setMinimumHeight(dp(90));
 

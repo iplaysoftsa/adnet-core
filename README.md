@@ -27,11 +27,11 @@ Add the SDK dependency:
 
 ```kotlin
 dependencies {
-    implementation("com.github.iplaysoftsa:adnet-core:1.2.0")
+    implementation("com.github.iplaysoftsa:adnet-core:1.2.1")
 }
 ```
 
-Release `1.2.0` is published from the Git tag `1.2.0`.
+Release `1.2.1` is published from the Git tag `1.2.1`.
 
 ## Use a banner
 
@@ -48,12 +48,13 @@ Add the XML view to a layout. Set the placement ID copied from the developer das
         android:id="@+id/adnetBanner"
         android:layout_width="match_parent"
         android:layout_height="96dp"
+        android:background="@android:color/transparent"
         app:adnetPlacementId="ADP-ID-6576565-88766-67686"
         app:adnetCallToActionText="Install" />
 </FrameLayout>
 ```
 
-The view displays the ad image as a cropped background with a sponsored label and an `Install` call-to-action. Android does not render plain text between custom-view tags, so pass the slot ID and button text through XML attributes instead of writing placeholder text between the tags.
+The banner view background is transparent by default; the view displays the ad image as a cropped background with a sponsored label and an `Install` call-to-action. Android does not render plain text between custom-view tags, so pass the slot ID and button text through XML attributes instead of writing placeholder text between the tags.
 
 The programmatic API is also available:
 

@@ -10,7 +10,7 @@ group = "com.github.iplaysoftsa.adnet-core"
 android {
     namespace = "com.iplayads.adnet.core"
     compileSdk {
-        version = release(37)
+        version = release(36)
     }
 
     defaultConfig {
@@ -38,7 +38,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.iplaysoftsa.adnet-core"
                 artifactId = "adnet-core"
-                version = "1.2.0"
+                version = "1.2.1"
             }
         }
     }
