@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
                             onValueChange = { placementId = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Unique placement ID") },
-                            placeholder = { Text("ADP-ID-6576565-88766-67686") },
+                            placeholder = { Text("ADP-ID-1020051-16091-91519") },
                             singleLine = true
                         )
                         Button(onClick = {

@@ -11,6 +11,7 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -59,7 +60,7 @@ public class AdNetBannerView extends FrameLayout {
 
     public AdNetBannerView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        setBackground(roundedBackground(0x00000000, dp(14)));
+        setBackground(roundedBackground(0x00000000, dp(18)));
         setClipToOutline(true);
         setMinimumHeight(dp(90));
 
@@ -82,11 +83,11 @@ public class AdNetBannerView extends FrameLayout {
         TextView sponsoredLabel = new TextView(context);
         sponsoredLabel.setText("SPONSORED");
         sponsoredLabel.setTextColor(0xFFFFFFFF);
-        sponsoredLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        sponsoredLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8);
         sponsoredLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         sponsoredLabel.setLetterSpacing(0.08f);
-        sponsoredLabel.setPadding(dp(7), dp(4), dp(7), dp(4));
-        sponsoredLabel.setBackground(roundedBackground(0x55FFFFFF, dp(6)));
+        sponsoredLabel.setPadding(dp(7), dp(3), dp(7), dp(3));
+        sponsoredLabel.setBackground(roundedBackground(0x660B1428, dp(6)));
         FrameLayout.LayoutParams labelParams = new FrameLayout.LayoutParams(
                 LayoutParams.WRAP_CONTENT,
                 LayoutParams.WRAP_CONTENT,
@@ -109,7 +110,7 @@ public class AdNetBannerView extends FrameLayout {
         adTitle = new TextView(context);
         adTitle.setText("Discover more");
         adTitle.setTextColor(0xFFFFFFFF);
-        adTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        adTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         adTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         adTitle.setMaxLines(1);
         adTitle.setEllipsize(TextUtils.TruncateAt.END);
@@ -120,7 +121,7 @@ public class AdNetBannerView extends FrameLayout {
 
         adDescription = new TextView(context);
         adDescription.setTextColor(0xE6FFFFFF);
-        adDescription.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        adDescription.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         adDescription.setMaxLines(1);
         adDescription.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
@@ -133,11 +134,11 @@ public class AdNetBannerView extends FrameLayout {
         callToAction = new TextView(context);
         callToAction.setText("Install");
         callToAction.setTextColor(0xFF2449C6);
-        callToAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        callToAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         callToAction.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         callToAction.setGravity(Gravity.CENTER);
-        callToAction.setPadding(dp(16), dp(10), dp(16), dp(10));
-        callToAction.setBackground(roundedBackground(0xFFFFFFFF, dp(20)));
+        callToAction.setPadding(dp(14), dp(8), dp(14), dp(8));
+        callToAction.setBackground(roundedBackground(0xFFFFFFFF, dp(18)));
         FrameLayout.LayoutParams actionParams = new FrameLayout.LayoutParams(
                 LayoutParams.WRAP_CONTENT,
                 LayoutParams.WRAP_CONTENT,
@@ -197,6 +198,7 @@ public class AdNetBannerView extends FrameLayout {
             return;
         }
 
+        resetBannerAnimation();
         imageView.setVisibility(GONE);
         overlay.setVisibility(GONE);
         setOnClickListener(null);
@@ -264,8 +266,38 @@ public class AdNetBannerView extends FrameLayout {
                     public void onSuccess() {
                         if (requestId != requestSequence) return;
                         progressBar.setVisibility(GONE);
+                        imageView.setAlpha(0f);
+                        imageView.setScaleX(1.025f);
+                        imageView.setScaleY(1.025f);
                         imageView.setVisibility(VISIBLE);
+                        imageView.animate()
+                                .alpha(1f)
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(360)
+                                .setInterpolator(new DecelerateInterpolator())
+                                .start();
+                        overlay.setAlpha(0f);
+                        overlay.setTranslationY(dp(6));
                         overlay.setVisibility(VISIBLE);
+                        overlay.animate()
+                                .alpha(1f)
+                                .translationY(0f)
+                                .setStartDelay(60)
+                                .setDuration(320)
+                                .setInterpolator(new DecelerateInterpolator())
+                                .start();
+                        if (callToAction.getVisibility() == VISIBLE) {
+                            callToAction.setScaleX(0.94f);
+                            callToAction.setScaleY(0.94f);
+                            callToAction.animate()
+                                    .scaleX(1f)
+                                    .scaleY(1f)
+                                    .setStartDelay(120)
+                                    .setDuration(260)
+                                    .setInterpolator(new DecelerateInterpolator())
+                                    .start();
+                        }
                         reportEvent("impression", placementId, ad.getId());
                         if (adListener != null) adListener.onAdLoaded();
                     }
@@ -358,11 +390,25 @@ public class AdNetBannerView extends FrameLayout {
     }
 
     private void hideAd() {
+        resetBannerAnimation();
         progressBar.setVisibility(GONE);
         imageView.setVisibility(GONE);
         overlay.setVisibility(GONE);
         setOnClickListener(null);
         setVisibility(GONE);
+    }
+
+    private void resetBannerAnimation() {
+        imageView.animate().cancel();
+        overlay.animate().cancel();
+        callToAction.animate().cancel();
+        imageView.setAlpha(1f);
+        imageView.setScaleX(1f);
+        imageView.setScaleY(1f);
+        overlay.setAlpha(1f);
+        overlay.setTranslationY(0f);
+        callToAction.setScaleX(1f);
+        callToAction.setScaleY(1f);
     }
 
     private int dp(float value) {
