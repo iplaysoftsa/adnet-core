@@ -221,7 +221,11 @@ final class VideoAdPresentation extends FrameLayout {
         fallbackImage.setVisibility(GONE);
         progressBar.setVisibility(VISIBLE);
         headline.setAlpha(0f);
+        headline.setTranslationY(0f);
+        headline.setScaleX(1f);
+        headline.setScaleY(1f);
         description.setAlpha(0f);
+        description.setTranslationY(0f);
         preparePlayer(false);
     }
 
@@ -351,21 +355,25 @@ final class VideoAdPresentation extends FrameLayout {
             videoTransition.scaleX(1f).scaleY(1f);
         }
         videoTransition.start();
-        headline.setTranslationY(dp(6));
+        headline.setTranslationY(dp(16));
+        headline.setScaleX(0.97f);
+        headline.setScaleY(0.97f);
         headline.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(250)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay(60)
                 .setDuration(400)
                 .setInterpolator(new DecelerateInterpolator())
                 .start();
         if (description.getVisibility() == VISIBLE) {
-            description.setTranslationY(dp(4));
+            description.setTranslationY(dp(10));
             description.animate()
                     .alpha(1f)
                     .translationY(0f)
-                    .setStartDelay(450)
-                    .setDuration(350)
+                    .setStartDelay(170)
+                    .setDuration(360)
                     .setInterpolator(new DecelerateInterpolator())
                     .start();
         }
@@ -434,13 +442,17 @@ final class VideoAdPresentation extends FrameLayout {
         fallbackImage.animate().alpha(1f).setDuration(350)
                 .setInterpolator(new DecelerateInterpolator()).start();
         headline.setAlpha(0f);
-        headline.setTranslationY(dp(6));
+        headline.setTranslationY(dp(16));
+        headline.setScaleX(0.97f);
+        headline.setScaleY(0.97f);
         headline.animate().alpha(1f).translationY(0f)
+                .scaleX(1f).scaleY(1f)
                 .setDuration(400).setInterpolator(new DecelerateInterpolator()).start();
         if (description.getVisibility() == VISIBLE) {
             description.setAlpha(0f);
-            description.animate().alpha(1f).setStartDelay(120)
-                    .setDuration(350).setInterpolator(new DecelerateInterpolator()).start();
+            description.setTranslationY(dp(10));
+            description.animate().alpha(1f).translationY(0f).setStartDelay(170)
+                    .setDuration(360).setInterpolator(new DecelerateInterpolator()).start();
         }
         if (listener != null) listener.onVideoVisible();
         showCallToAction();
@@ -458,6 +470,7 @@ final class VideoAdPresentation extends FrameLayout {
                 .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
+                .setStartDelay(530)
                 .setDuration(350)
                 .setInterpolator(new DecelerateInterpolator())
                 .start();

@@ -43,6 +43,39 @@ public class AdRotationTest {
     }
 
     @Test
+    public void twoAdsAlternateAcrossContinuousLoops() {
+        AdRotation<String> rotation = new AdRotation<>(value -> value, new Random(7));
+        rotation.setItems(Arrays.asList("a", "b"));
+        String previous = null;
+
+        for (int i = 0; i < 30; i++) {
+            String current = rotation.next();
+            assertFalse(current.equals(previous));
+            previous = current;
+        }
+    }
+
+    @Test
+    public void fiveAdsVisitEveryAdBeforeRepeatingAcrossLoops() {
+        Set<String> expected = new HashSet<>(Arrays.asList("a", "b", "c", "d", "e"));
+        Set<String> round = new HashSet<>();
+        AdRotation<String> rotation = new AdRotation<>(value -> value, new Random(7));
+        rotation.setItems(Arrays.asList("a", "b", "c", "d", "e"));
+        String previous = null;
+
+        for (int i = 0; i < 50; i++) {
+            String current = rotation.next();
+            assertFalse(current.equals(previous));
+            round.add(current);
+            if (round.size() == expected.size()) {
+                assertEquals(expected, round);
+                round.clear();
+            }
+            previous = current;
+        }
+    }
+
+    @Test
     public void emptyInventoryReturnsNoAd() {
         AdRotation<String> rotation = new AdRotation<>(value -> value, new Random(7));
         rotation.setItems(Arrays.asList());
