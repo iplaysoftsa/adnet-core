@@ -49,9 +49,13 @@ public class AdNetInterstitialView extends FrameLayout {
         activeAdId = ad.getId();
         creativeHost.removeAllViews();
         releaseRenderer();
+        List<String> mediaUrls = getStringList(ad.get("imageUrls"));
+        String mediaUrl = ad.getString("imageUrl");
+        if (mediaUrls.isEmpty() && mediaUrl != null) mediaUrls.add(mediaUrl);
         InterstitialAdContent content = new InterstitialAdContent(
                 ad.getId(),
-                ad.getString("imageUrl"),
+                mediaUrl,
+                mediaUrls,
                 ad.getString("adText"),
                 ad.getString("adDescription"),
                 "OPEN APP",
@@ -80,7 +84,20 @@ public class AdNetInterstitialView extends FrameLayout {
         if (renderer instanceof VideoInterstitialRenderer) {
             ((VideoInterstitialRenderer) renderer).release();
         }
+        if (renderer instanceof StaticInterstitialRenderer) {
+            ((StaticInterstitialRenderer) renderer).release();
+        }
         renderer = null;
+    }
+
+    private List<String> getStringList(Object value) {
+        List<String> urls = new java.util.ArrayList<>();
+        if (value instanceof List) {
+            for (Object item : (List<?>) value) {
+                if (item instanceof String && !((String) item).trim().isEmpty()) urls.add(((String) item).trim());
+            }
+        }
+        return urls;
     }
 
     @Override

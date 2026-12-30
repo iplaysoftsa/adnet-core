@@ -35,6 +35,9 @@ final class InterstitialDesignConfig {
     final int closeBackground;
     final float closeOpacity;
     final int closeSize;
+    final String imageScaleType;
+    final String imageTransitionType;
+    final long imageDisplayDuration;
 
     private InterstitialDesignConfig(Builder builder) {
         buttonBackground = builder.buttonBackground;
@@ -67,6 +70,9 @@ final class InterstitialDesignConfig {
         closeBackground = builder.closeBackground;
         closeOpacity = builder.closeOpacity;
         closeSize = builder.closeSize;
+        imageScaleType = builder.imageScaleType;
+        imageTransitionType = builder.imageTransitionType;
+        imageDisplayDuration = builder.imageDisplayDuration;
     }
 
     static InterstitialDesignConfig from(Object value) {
@@ -78,6 +84,7 @@ final class InterstitialDesignConfig {
         apply(root, "background", builder::applyBackground);
         apply(root, "badge", builder::applyBadge);
         apply(root, "closeButton", builder::applyClose);
+        apply(root, "animation", builder::applyAnimation);
         return builder.build();
     }
 
@@ -142,6 +149,9 @@ final class InterstitialDesignConfig {
         int closeBackground = 0xFF172033;
         float closeOpacity = .60f;
         int closeSize = 34;
+        String imageScaleType = "cover";
+        String imageTransitionType = "crossfade";
+        long imageDisplayDuration = 5000L;
 
         void applyButton(Map<?, ?> value) {
             buttonBackground = color(value.get("backgroundColor"), buttonBackground);
@@ -179,6 +189,17 @@ final class InterstitialDesignConfig {
             if ("90deg".equals(direction)) gradientDirection = 90;
             else if ("180deg".equals(direction)) gradientDirection = 180;
             else gradientDirection = 135;
+        }
+
+        void applyAnimation(Map<?, ?> value) {
+            Object scale = value.get("imageScaleType");
+            if ("contain".equals(scale) || "fill".equals(scale)) imageScaleType = (String) scale;
+            Object transition = value.get("imageTransitionType");
+            if ("slideLeft".equals(transition) || "slideRight".equals(transition)
+                    || "zoom".equals(transition) || "panZoom".equals(transition)
+                    || "crossfade".equals(transition)) imageTransitionType = (String) transition;
+            imageDisplayDuration = number(value.get("imageDisplayDuration"),
+                    (int) imageDisplayDuration, 1500, 30000);
         }
 
         void applyBadge(Map<?, ?> value) {
