@@ -143,41 +143,9 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         ctaParams.bottomMargin = dp(context,49);
         host.addView(cta, ctaParams);
 
-        host.post(() -> applySavedElements(context, host, badge, title, description, cta, design));
-
         title.animate().alpha(1f).translationY(0f).setStartDelay(60).setDuration(400).start();
         description.animate().alpha(1f).translationY(0f).setStartDelay(170).setDuration(360).start();
         cta.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(280).setDuration(350).start();
-    }
-
-    private void applySavedElements(Context context, FrameLayout host, TextView badge,
-                                    TextView title, TextView description, TextView cta,
-                                    InterstitialDesignConfig design) {
-        if (host.getWidth() <= 0) return;
-        float scale = host.getWidth() / 1080f;
-        applyElement(context, badge, design.elements.get("badge"), scale);
-        applyElement(context, title, design.elements.get("headline"), scale);
-        applyElement(context, description, design.elements.get("description"), scale);
-        applyElement(context, cta, design.elements.get("cta"), scale);
-    }
-
-    private void applyElement(Context context, View view, Map<String, Object> element, float scale) {
-        if (element == null) return;
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
-        if (element.containsKey("left")) params.leftMargin = Math.round(number(element.get("left"), 0) * scale);
-        if (element.containsKey("right")) params.rightMargin = Math.round(number(element.get("right"), 0) * scale);
-        if (element.containsKey("top")) {
-            params.gravity = Gravity.TOP | Gravity.START;
-            params.topMargin = Math.round(number(element.get("top"), 0) * scale);
-        }
-        if (element.containsKey("bottom")) params.bottomMargin = Math.round(number(element.get("bottom"), 0) * scale);
-        if (element.containsKey("width")) params.width = Math.round(number(element.get("width"), 0) * scale);
-        if (element.containsKey("height")) params.height = Math.round(number(element.get("height"), 0) * scale);
-        view.setLayoutParams(params);
-    }
-
-    private int number(Object value, int fallback) {
-        return value instanceof Number ? ((Number) value).intValue() : fallback;
     }
 
     private GradientDrawable gradient(InterstitialDesignConfig design) {
