@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.iplayads.adnet.core.AdNetBannerView
+import com.iplayads.adnet.core.AdNetInterstitialView
 import com.iplayads.adnet.ui.theme.AdnetTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,6 +36,8 @@ class MainActivity : ComponentActivity() {
                 var placementId by remember { mutableStateOf("") }
                 var requestedPlacementId by remember { mutableStateOf("") }
                 var requestKey by remember { mutableStateOf(0) }
+                var interstitialPlacementId by remember { mutableStateOf("") }
+                var showInterstitial by remember { mutableStateOf(false) }
                 var adStatus by remember { mutableStateOf("Enter the slot ID from the developer dashboard.") }
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(
@@ -65,6 +68,32 @@ class MainActivity : ComponentActivity() {
                             }
                         }) {
                             Text("Load banner")
+                        }
+                        Button(onClick = {
+                            interstitialPlacementId = placementId.trim()
+                            showInterstitial = interstitialPlacementId.isNotEmpty()
+                            adStatus = if (showInterstitial) {
+                                "Loading interstitial $interstitialPlacementId..."
+                            } else {
+                                "Enter a placement ID before requesting an interstitial."
+                            }
+                        }) {
+                            Text("Load interstitial")
+                        }
+                        if (showInterstitial) {
+                            AndroidView(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                                factory = { context ->
+                                    AdNetInterstitialView(context).apply {
+                                        loadAd(interstitialPlacementId)
+                                    }
+                                },
+                                update = { view ->
+                                    view.loadAd(interstitialPlacementId)
+                                }
+                            )
                         }
                         if (requestedPlacementId.isNotEmpty()) {
                             key(requestedPlacementId, requestKey) {
