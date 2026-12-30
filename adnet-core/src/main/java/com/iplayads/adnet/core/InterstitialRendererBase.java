@@ -38,18 +38,18 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         badge.setTextColor(design.badgeText);
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.badgeTextSize);
         badge.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        badge.setPadding(dp(context,7), dp(context,3), dp(context,7), dp(context,3));
+        badge.setPadding(dp(context,3), dp(context,1), dp(context,3), dp(context,1));
         badge.setBackground(rounded(design.badgeBackground, design.badgeRadius));
         FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
-        badgeParams.setMargins(dp(context,16), dp(context,18), 0, 0);
+        badgeParams.setMargins(dp(context,6), dp(context,6), 0, 0);
         host.addView(badge, badgeParams);
 
         TextView close = new TextView(context);
         close.setText("×");
         close.setTextColor(design.closeIcon);
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
         close.setGravity(Gravity.CENTER);
         close.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         close.setBackground(rounded(design.closeBackground, design.closeSize / 2));
@@ -58,7 +58,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
                 dp(context,design.closeSize), dp(context,design.closeSize),
                 Gravity.TOP | Gravity.END);
-        closeParams.setMargins(0, dp(context,14), dp(context,14), 0);
+        closeParams.setMargins(0, dp(context,6), dp(context,6), 0);
         host.addView(close, closeParams);
 
         TextView title = new TextView(context);

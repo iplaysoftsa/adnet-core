@@ -144,11 +144,11 @@ final class InterstitialDesignConfig {
         int badgeBackground = 0xCC172033;
         int badgeText = 0xFFFFFFFF;
         int badgeRadius = 7;
-        int badgeTextSize = 9;
+        int badgeTextSize = 5;
         int closeIcon = 0xFFFFFFFF;
         int closeBackground = 0xFF172033;
         float closeOpacity = .60f;
-        int closeSize = 34;
+        int closeSize = 12;
         String imageScaleType = "cover";
         String imageTransitionType = "crossfade";
         long imageDisplayDuration = 5000L;
@@ -206,14 +206,14 @@ final class InterstitialDesignConfig {
             badgeBackground = color(value.get("backgroundColor"), badgeBackground);
             badgeText = color(value.get("textColor"), badgeText);
             badgeRadius = number(value.get("borderRadius"), badgeRadius, 0, 30);
-            badgeTextSize = number(value.get("fontSize"), badgeTextSize, 7, 16);
+            badgeTextSize = number(value.get("fontSize"), badgeTextSize, 4, 16);
         }
 
         void applyClose(Map<?, ?> value) {
             closeIcon = color(value.get("iconColor"), closeIcon);
             closeBackground = color(value.get("backgroundColor"), closeBackground);
             closeOpacity = decimal(value.get("backgroundOpacity"), closeOpacity * 100f, 0f, 100f) / 100f;
-            closeSize = number(value.get("size"), closeSize, 24, 48);
+            closeSize = number(value.get("size"), closeSize, 12, 48);
         }
 
         InterstitialDesignConfig build() {
