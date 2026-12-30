@@ -50,7 +50,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         TextView close = new TextView(context);
         close.setText("×");
         close.setTextColor(design.closeIcon);
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         close.setGravity(Gravity.CENTER);
         close.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         close.setBackground(rounded(design.closeBackground, design.closeSize / 2));
@@ -86,6 +86,13 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         cta.setText(learnMore
                 ? content.secondaryCta
                 : content.primaryCta);
+        if (learnMore) {
+            cta.setBackground(rounded(0x88172033, design.buttonRadius));
+            cta.setTextColor(0xFFFFFFFF);
+            GradientDrawable learnMoreBackground = rounded(0x88172033, design.buttonRadius);
+            learnMoreBackground.setStroke(dp(context,1), 0x80FFFFFF);
+            cta.setBackground(learnMoreBackground);
+        }
         cta.setTextColor(design.buttonText);
         cta.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.buttonTextSize);
         cta.setTypeface(android.graphics.Typeface.DEFAULT, design.buttonFontWeight);

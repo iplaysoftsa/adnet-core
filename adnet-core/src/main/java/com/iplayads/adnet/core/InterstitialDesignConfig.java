@@ -151,7 +151,7 @@ final class InterstitialDesignConfig {
         int closeIcon = 0xFFFFFFFF;
         int closeBackground = 0xFF172033;
         float closeOpacity = .60f;
-        int closeSize = 12;
+        int closeSize = 18;
         String imageScaleType = "cover";
         String imageTransitionType = "crossfade";
         long imageDisplayDuration = 5000L;
