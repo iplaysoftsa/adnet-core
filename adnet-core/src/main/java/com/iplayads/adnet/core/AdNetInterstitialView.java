@@ -58,9 +58,14 @@ public class AdNetInterstitialView extends FrameLayout {
                 mediaUrls,
                 ad.getString("adText"),
                 ad.getString("adDescription"),
-                "OPEN APP",
+                ad.getString("cta") == null ? "OPEN APP" : ad.getString("cta"),
                 ad.getString("clickUrl"),
-                "Interactive Interstitial".equals(ad.getString("format")));
+                "Interactive Interstitial".equals(ad.getString("format")),
+                ad.getString("ctaChoice"),
+                ad.getString("primaryCta"),
+                ad.getString("secondaryCta"),
+                ad.getString("primaryClickUrl"),
+                ad.getString("secondaryClickUrl"));
         InterstitialDesignConfig design = InterstitialDesignConfig.from(ad.get("designConfig"));
         String format = ad.getString("format");
         if ("Video Interstitial".equals(format)) {

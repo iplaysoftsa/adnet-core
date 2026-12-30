@@ -13,15 +13,29 @@ final class InterstitialAdContent {
     final String description;
     final String cta;
     final String clickUrl;
+    final String ctaChoice;
+    final String primaryCta;
+    final String secondaryCta;
+    final String primaryClickUrl;
+    final String secondaryClickUrl;
     final boolean interactive;
 
     InterstitialAdContent(String id, String mediaUrl, String headline, String description,
                           String cta, String clickUrl, boolean interactive) {
-        this(id, mediaUrl, Collections.singletonList(mediaUrl), headline, description, cta, clickUrl, interactive);
+        this(id, mediaUrl, Collections.singletonList(mediaUrl), headline, description, cta, clickUrl,
+                interactive, "primary", cta, "Learn more", clickUrl, clickUrl);
     }
 
     InterstitialAdContent(String id, String mediaUrl, List<String> mediaUrls, String headline,
                           String description, String cta, String clickUrl, boolean interactive) {
+        this(id, mediaUrl, mediaUrls, headline, description, cta, clickUrl, interactive,
+                "primary", cta, "Learn more", clickUrl, clickUrl);
+    }
+
+    InterstitialAdContent(String id, String mediaUrl, List<String> mediaUrls, String headline,
+                          String description, String cta, String clickUrl, boolean interactive,
+                          String ctaChoice, String primaryCta, String secondaryCta,
+                          String primaryClickUrl, String secondaryClickUrl) {
         this.id = id;
         this.mediaUrl = mediaUrl;
         this.mediaUrls = new ArrayList<>();
@@ -38,6 +52,11 @@ final class InterstitialAdContent {
         this.cta = cta;
         this.clickUrl = clickUrl;
         this.interactive = interactive;
+        this.ctaChoice = ctaChoice == null ? "primary" : ctaChoice;
+        this.primaryCta = primaryCta == null ? cta : primaryCta;
+        this.secondaryCta = secondaryCta == null ? "Learn more" : secondaryCta;
+        this.primaryClickUrl = primaryClickUrl == null ? clickUrl : primaryClickUrl;
+        this.secondaryClickUrl = secondaryClickUrl == null ? clickUrl : secondaryClickUrl;
     }
 
     boolean isVideo() {

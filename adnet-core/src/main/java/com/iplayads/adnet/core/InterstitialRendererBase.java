@@ -81,7 +81,10 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         description.setAlpha(0f);
 
         TextView cta = new TextView(context);
-        cta.setText(content.cta);
+        boolean learnMore = "secondary".equals(content.ctaChoice);
+        cta.setText(learnMore
+                ? content.secondaryCta
+                : content.primaryCta);
         cta.setTextColor(design.buttonText);
         cta.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.buttonTextSize);
         cta.setTypeface(android.graphics.Typeface.DEFAULT, design.buttonFontWeight);
@@ -98,9 +101,10 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         }
         cta.setAlpha(0f);
         cta.setOnClickListener(view -> {
-            if (content.clickUrl != null) {
+            String destination = learnMore ? content.secondaryClickUrl : content.primaryClickUrl;
+            if (destination != null) {
                 android.content.Intent intent = new android.content.Intent(
-                        android.content.Intent.ACTION_VIEW, android.net.Uri.parse(content.clickUrl));
+                        android.content.Intent.ACTION_VIEW, android.net.Uri.parse(destination));
                 context.startActivity(intent);
             }
         });

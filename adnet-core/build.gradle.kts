@@ -40,7 +40,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.github.iplaysoftsa.adnet-core"
                 artifactId = "adnet-core"
-                version = "1.2.11"
+                version = "1.2.12"
             }
         }
     }
