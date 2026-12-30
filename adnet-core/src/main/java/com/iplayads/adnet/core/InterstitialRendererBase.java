@@ -39,7 +39,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         badge.setTextColor(design.badgeText);
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.badgeTextSize);
         badge.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        badge.setPadding(dp(context,3), dp(context,1), dp(context,3), dp(context,1));
+        badge.setPadding(dp(context,10), dp(context,4), dp(context,10), dp(context,4));
         badge.setBackground(rounded(0xCC000000, design.badgeRadius));
         FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -50,7 +50,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         TextView close = new TextView(context);
         close.setText("×");
         close.setTextColor(design.closeIcon);
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         close.setGravity(Gravity.CENTER);
         close.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         close.setBackground(rounded(0xCC000000, design.closeSize / 2));
@@ -69,7 +69,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         title.setTypeface(android.graphics.Typeface.DEFAULT, design.headlineWeight);
         title.setGravity(design.textAlign);
         title.setLineSpacing(0f, Math.min(design.lineHeight, 1.05f));
-        title.setPadding(dp(context,18), 0, dp(context,18), dp(context,1));
+        title.setPadding(dp(context,18), 0, dp(context,18), dp(context,0));
         title.setAlpha(0f);
 
         TextView description = new TextView(context);
@@ -78,7 +78,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         description.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(design.descriptionSize, 15));
         description.setGravity(design.textAlign);
         description.setLineSpacing(0f, Math.min(design.lineHeight, 1.15f));
-        description.setPadding(dp(context,18), 0, dp(context,18), dp(context,4));
+        description.setPadding(dp(context,18), 0, dp(context,18), dp(context,2));
         description.setAlpha(0f);
 
         TextView cta = new TextView(context);
