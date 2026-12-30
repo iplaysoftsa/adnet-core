@@ -38,6 +38,7 @@ final class InterstitialDesignConfig {
     final String imageScaleType;
     final String imageTransitionType;
     final long imageDisplayDuration;
+    final Map<String, Map<String, Object>> elements;
 
     private InterstitialDesignConfig(Builder builder) {
         buttonBackground = builder.buttonBackground;
@@ -73,6 +74,7 @@ final class InterstitialDesignConfig {
         imageScaleType = builder.imageScaleType;
         imageTransitionType = builder.imageTransitionType;
         imageDisplayDuration = builder.imageDisplayDuration;
+        elements = builder.elements;
     }
 
     static InterstitialDesignConfig from(Object value) {
@@ -85,6 +87,7 @@ final class InterstitialDesignConfig {
         apply(root, "badge", builder::applyBadge);
         apply(root, "closeButton", builder::applyClose);
         apply(root, "animation", builder::applyAnimation);
+        apply(root, "elements", builder::applyElements);
         return builder.build();
     }
 
@@ -152,6 +155,7 @@ final class InterstitialDesignConfig {
         String imageScaleType = "cover";
         String imageTransitionType = "crossfade";
         long imageDisplayDuration = 5000L;
+        final Map<String, Map<String, Object>> elements = new java.util.HashMap<>();
 
         void applyButton(Map<?, ?> value) {
             buttonBackground = color(value.get("backgroundColor"), buttonBackground);
@@ -200,6 +204,19 @@ final class InterstitialDesignConfig {
                     || "crossfade".equals(transition)) imageTransitionType = (String) transition;
             imageDisplayDuration = number(value.get("imageDisplayDuration"),
                     (int) imageDisplayDuration, 1500, 30000);
+        }
+
+        void applyElements(Map<?, ?> value) {
+            for (Object key : value.keySet()) {
+                Object item = value.get(key);
+                if (item instanceof Map) {
+                    Map<String, Object> element = new java.util.HashMap<>();
+                    for (Object entryKey : ((Map<?, ?>) item).keySet()) {
+                        element.put(String.valueOf(entryKey), ((Map<?, ?>) item).get(entryKey));
+                    }
+                    elements.put(String.valueOf(key), element);
+                }
+            }
         }
 
         void applyBadge(Map<?, ?> value) {
