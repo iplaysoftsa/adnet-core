@@ -44,7 +44,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
-        badgeParams.setMargins(dp(context,6), dp(context,6), 0, 0);
+        badgeParams.setMargins(dp(context,22), dp(context,54), 0, 0);
         host.addView(badge, badgeParams);
 
         TextView close = new TextView(context);
@@ -59,7 +59,7 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
                 dp(context,design.closeSize), dp(context,design.closeSize),
                 Gravity.TOP | Gravity.END);
-        closeParams.setMargins(0, dp(context,6), dp(context,6), 0);
+        closeParams.setMargins(0, dp(context,54), dp(context,22), 0);
         host.addView(close, closeParams);
 
         TextView title = new TextView(context);
@@ -117,28 +117,30 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
             }
         });
 
+
         FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM);
-        titleParams.leftMargin = dp(context,18);
-        titleParams.rightMargin = dp(context,18);
-        titleParams.bottomMargin = dp(context,112);
+        titleParams.leftMargin = dp(context,25);
+        titleParams.rightMargin = dp(context,25);
+        titleParams.bottomMargin = dp(context,220);
         host.addView(title, titleParams);
         FrameLayout.LayoutParams descriptionParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM);
-        descriptionParams.leftMargin = dp(context,18);
-        descriptionParams.rightMargin = dp(context,18);
-        descriptionParams.bottomMargin = dp(context,74);
+        descriptionParams.leftMargin = dp(context,25);
+        descriptionParams.rightMargin = dp(context,25);
+        descriptionParams.bottomMargin = dp(context,142);
         host.addView(description, descriptionParams);
         FrameLayout.LayoutParams ctaParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        ctaParams.leftMargin = dp(context,18);
-        ctaParams.bottomMargin = dp(context,22);
+                Gravity.BOTTOM);
+        ctaParams.leftMargin = dp(context,25);
+        ctaParams.rightMargin = dp(context,25);
+        ctaParams.bottomMargin = dp(context,49);
         host.addView(cta, ctaParams);
 
         host.post(() -> applySavedElements(context, host, badge, title, description, cta, design));
