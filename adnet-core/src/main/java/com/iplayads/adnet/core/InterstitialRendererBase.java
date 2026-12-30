@@ -40,26 +40,26 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.badgeTextSize);
         badge.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         badge.setPadding(dp(context,3), dp(context,1), dp(context,3), dp(context,1));
-        badge.setBackground(rounded(design.badgeBackground, design.badgeRadius));
+        badge.setBackground(rounded(0xCC000000, design.badgeRadius));
         FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
-        badgeParams.setMargins(dp(context,22), dp(context,54), 0, 0);
+        badgeParams.setMargins(dp(context,22), dp(context,18), 0, 0);
         host.addView(badge, badgeParams);
 
         TextView close = new TextView(context);
         close.setText("×");
         close.setTextColor(design.closeIcon);
-        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         close.setGravity(Gravity.CENTER);
         close.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        close.setBackground(rounded(design.closeBackground, design.closeSize / 2));
+        close.setBackground(rounded(0xCC000000, design.closeSize / 2));
         close.setAlpha(design.closeOpacity);
         close.setOnClickListener(view -> onClose.run());
         FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
                 dp(context,design.closeSize), dp(context,design.closeSize),
                 Gravity.TOP | Gravity.END);
-        closeParams.setMargins(0, dp(context,54), dp(context,22), 0);
+        closeParams.setMargins(0, dp(context,18), dp(context,22), 0);
         host.addView(close, closeParams);
 
         TextView title = new TextView(context);
@@ -68,17 +68,17 @@ abstract class InterstitialRendererBase implements InterstitialCreativeRenderer 
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.headlineSize);
         title.setTypeface(android.graphics.Typeface.DEFAULT, design.headlineWeight);
         title.setGravity(design.textAlign);
-        title.setLineSpacing(0f, design.lineHeight);
-        title.setPadding(dp(context,18), 0, dp(context,18), dp(context,6));
+        title.setLineSpacing(0f, Math.min(design.lineHeight, 1.05f));
+        title.setPadding(dp(context,18), 0, dp(context,18), dp(context,1));
         title.setAlpha(0f);
 
         TextView description = new TextView(context);
         description.setText(content.description);
         description.setTextColor(design.descriptionColor);
-        description.setTextSize(TypedValue.COMPLEX_UNIT_SP, design.descriptionSize);
+        description.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(design.descriptionSize, 15));
         description.setGravity(design.textAlign);
-        description.setLineSpacing(0f, design.lineHeight);
-        description.setPadding(dp(context,18), 0, dp(context,18), dp(context,14));
+        description.setLineSpacing(0f, Math.min(design.lineHeight, 1.15f));
+        description.setPadding(dp(context,18), 0, dp(context,18), dp(context,4));
         description.setAlpha(0f);
 
         TextView cta = new TextView(context);
